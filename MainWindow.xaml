@@ -261,6 +261,18 @@
                                           Click="OnAutoReviveChanged" />
                                 <TextBlock Style="{StaticResource Hint}" Margin="22,0,0,0" TextWrapping="Wrap"
                                            Text="窗口数量少于「启动数量」时自动补开一个并重新排列；点「一键退出游戏」后自动停用。" />
+
+                                <StackPanel Orientation="Horizontal" Margin="0,13,0,5">
+                                    <CheckBox x:Name="ChkMaintenance" Style="{StaticResource OptionCheck}"
+                                              Content="周三维护后先单开更新" VerticalAlignment="Center"
+                                              ToolTip="每周三 08:00 后第一次点「一键启动」时，先只开 1 个客户端更新，更新完它退出后再自动开满"
+                                              Click="OnMaintenanceChanged" />
+                                    <Button Content="维护更新" Style="{StaticResource GhostButton}" Height="26" MinWidth="76"
+                                            Margin="16,0,0,0" Click="OnMaintenanceClick"
+                                            ToolTip="随时手动走一遍维护流程：先只开 1 个客户端更新，更新完退出后自动开满；等待中再点一次可跳过等待直接开满" />
+                                </StackPanel>
+                                <TextBlock Style="{StaticResource Hint}" Margin="22,0,0,0" TextWrapping="Wrap"
+                                           Text="游戏每周三 08:00–09:00 维护，维护后第一次只能单开一个客户端更新，更新好才能多开。开启后这段时间第一次「一键启动」会自动先单开一个；「维护更新」按钮可随时手动走这个流程。" />
                             </StackPanel>
                         </Border>
 

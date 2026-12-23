@@ -48,6 +48,15 @@ public sealed class AppConfig
     /// <summary>窗口数量少于启动数量时自动补开（掉线、闪退补位）。默认关闭，避免误判后反复弹窗。</summary>
     public bool AutoRevive { get; set; }
 
+    /// <summary>
+    /// 每周三维护后先单开更新：维护完游戏第一次只能开一个客户端更新，更新好才能多开。
+    /// 开启后周三 08:00 起第一次点「一键启动」时自动先只开 1 个，等它更新完退出后再开满。
+    /// </summary>
+    public bool MaintenanceUpdate { get; set; } = true;
+
+    /// <summary>上次完成「维护更新」的日期（yyyy-MM-dd），当天不再自动走维护流程。</summary>
+    public string MaintenanceDoneOn { get; set; } = "";
+
     /// <summary>已下载完成、等待重启替换的版本号（空表示没有待应用的更新）。</summary>
     public string PendingUpdateVersion { get; set; } = "";
 

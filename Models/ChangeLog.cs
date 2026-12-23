@@ -35,6 +35,7 @@ public static class ChangeLog
     /// <summary>固定展示顺序：新增、优化、修复、更新。</summary>
     public static IReadOnlyList<string> Categories { get; } = ["新增", "优化", "修复", DefaultCategory];
 
+    private const string Version106 = "1.0.6";
     private const string Version105 = "1.0.5";
     private const string Version104 = "1.0.4";
     private const string Version103 = "1.0.3";
@@ -45,6 +46,12 @@ public static class ChangeLog
     /// <summary>内置日志：版本号（不含 v 前缀）→ 条目原文。</summary>
     private static readonly Dictionary<string, string[]> BuiltIn = new(StringComparer.OrdinalIgnoreCase)
     {
+        [Version106] =
+        [
+            "新增：周三维护更新模式——游戏每周三 08:00–09:00 维护，维护后第一次只能单开一个客户端更新，更新好才能多开。现在周三 08:00 后第一次点「一键启动」会自动先只开 1 个客户端，等它更新完自己退出后再自动开满「启动数量」个并排列",
+            "新增：「多开辅助」里加「维护更新」按钮，任何时候都能手动先单开一个更新；等待时如果客户端没有自动退出，手动关掉它就会继续，或再点一次按钮/「一键启动」跳过等待直接开满",
+            "新增：「周三维护后先单开更新」开关（默认开启），会在日志里显示版本号变化（如 1.591.0 → 1.592.0），当天完成过一次后不再重复触发",
+        ],
         [Version105] =
         [
             "新增：窗口标题自动加 ①~⑤ 序号（按屏幕位置排，① 在左上），按 Ctrl+Alt+1~5 直接跳到对应窗口，五开不用再对着五个一样的窗口猜",

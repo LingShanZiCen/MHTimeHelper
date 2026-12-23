@@ -1,26 +1,19 @@
 {
-  "version": "1.0.5",
+  "version": "1.0.6",
   "url": "https://github.com/LingShanZiCen/MHTimeHelper/releases",
-  "exeUrl": "https://gh-proxy.com/https://github.com/LingShanZiCen/MHTimeHelper/releases/download/v1.0.5/Nightforge.exe",
+  "exeUrl": "https://gh-proxy.com/https://github.com/LingShanZiCen/MHTimeHelper/releases/download/v1.0.6/Nightforge.exe",
   "exeUrls": [
-    "https://gh-proxy.com/https://github.com/LingShanZiCen/MHTimeHelper/releases/download/v1.0.5/Nightforge.exe",
-    "https://ghfast.top/https://github.com/LingShanZiCen/MHTimeHelper/releases/download/v1.0.5/Nightforge.exe",
-    "https://ghproxy.net/https://github.com/LingShanZiCen/MHTimeHelper/releases/download/v1.0.5/Nightforge.exe",
-    "https://github.com/LingShanZiCen/MHTimeHelper/releases/download/v1.0.5/Nightforge.exe"
+    "https://gh-proxy.com/https://github.com/LingShanZiCen/MHTimeHelper/releases/download/v1.0.6/Nightforge.exe",
+    "https://ghfast.top/https://github.com/LingShanZiCen/MHTimeHelper/releases/download/v1.0.6/Nightforge.exe",
+    "https://ghproxy.net/https://github.com/LingShanZiCen/MHTimeHelper/releases/download/v1.0.6/Nightforge.exe",
+    "https://github.com/LingShanZiCen/MHTimeHelper/releases/download/v1.0.6/Nightforge.exe"
   ],
-  "sha256": "5ced8f49d4f598d7905e3687d767a77b721f7902e1e54123b5a052ea737e1d7e",
-  "size": 70498627,
-  "notes": "幻夜工坊 1.0.5：新增窗口序号与直达热键、一键重排、声音管理、掉线补开、快速导航；移除自动登录",
+  "sha256": "3b263eabdd797dbec05f0fb3adbfe18736f404ea6d85f94b2a2daceae5cf4fb8",
+  "size": 70503311,
+  "notes": "幻夜工坊 1.0.6：新增周三维护更新模式——维护后先单开一个客户端更新，更新完自动开满全部窗口",
   "changes": [
-    "新增：窗口标题自动加 ①~⑤ 序号（按屏幕位置排，① 在左上），按 Ctrl+Alt+1~5 直接跳到对应窗口，五开不用再对着五个一样的窗口猜",
-    "新增：「重新排列」按钮与热键——不关游戏也能把已开的窗口按布局摆回原位，挂机途中游戏改了分辨率或手滑拖乱了都用它",
-    "新增：声音管理——一键让所有窗口静音、或只留某一个窗口有声，只动游戏自己的声音，浏览器和音乐播放器不受影响",
-    "新增：掉线/闪退自动补开——窗口数量少于「启动数量」时自动补一个并重新排列（需在「多开辅助」里勾选）",
-    "新增：设置区顶部加了「快速导航」，点一下直接跳到对应那一节、当前所在的一节会亮着；「同步器」挪到了最下面，日常用不到的不再占前排",
-    "更新：移除「自动登录」功能——识别游戏界面的那套东西太依赖客户端版本，维护不动了，主界面只保留启动、排列、退出这些最常用的操作",
-    "修复：自动适配时窗口标题栏会被顶到屏幕外（只开一个 16:9 窗口时必然出现），最小化/关闭按钮点不到、窗口也拖不回来——现在排列前会先给标题栏和边框预留空间",
-    "修复：排列完成后增加兜底，任何窗口只要超出工作区就整体挪回来（只挪不缩，尺寸和比例都不受影响）",
-    "修复：升级后残留的 Nightforge_old.exe（约 67 MB）以前只在特定方式启动时才清理，现在每次启动都会顺手清掉",
-    "修复：自动下载全部线路都失败时界面上毫无反应，现在会弹窗说明原因，可直接打开下载页，也可让它按断点继续重试"
+    "新增：周三维护更新模式——游戏每周三 08:00–09:00 维护，维护后第一次只能单开一个客户端更新，更新好才能多开。现在周三 08:00 后第一次点「一键启动」会自动先只开 1 个客户端，等它更新完自己退出后再自动开满「启动数量」个并排列",
+    "新增：「多开辅助」里加「维护更新」按钮，任何时候都能手动先单开一个更新；等待时如果客户端没有自动退出，手动关掉它就会继续，或再点一次按钮/「一键启动」跳过等待直接开满",
+    "新增：「周三维护后先单开更新」开关（默认开启），会在日志里显示版本号变化（如 1.591.0 → 1.592.0），当天完成过一次后不再重复触发"
   ]
 }

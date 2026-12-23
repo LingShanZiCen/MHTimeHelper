@@ -43,6 +43,12 @@ public partial class MainWindow : Window
     private DateTime _lastReviveAt = DateTime.MinValue;
     private int _reviveFailStreak;
 
+    /// <summary>维护更新：正在等待单开的那个更新客户端退出。</summary>
+    private bool _maintenanceWaiting;
+
+    /// <summary>维护更新等待期间，用户第二次点击按钮：跳过等待，直接开满。</summary>
+    private bool _maintenanceSkip;
+
     /// <summary>本次运行里已经提醒过「下载失败」的版本号，避免每 6 小时检查一次就弹一次窗。</summary>
     private readonly HashSet<string> _downloadFailNotified = new(StringComparer.OrdinalIgnoreCase);
 
@@ -336,6 +342,7 @@ public partial class MainWindow : Window
         TxtHotkeyArrange.Text = _config.HotkeyArrange;
         ChkNumberCaptions.IsChecked = _config.NumberCaptions;
         ChkAutoRevive.IsChecked = _config.AutoRevive;
+        ChkMaintenance.IsChecked = _config.MaintenanceUpdate;
         CmbAudio.SelectedIndex = 0;
         ChkAutoUpdate.IsChecked = _config.CheckUpdateOnStart;
         ChkAutoDownload.IsChecked = _config.AutoDownloadUpdate;
@@ -364,6 +371,9 @@ public partial class MainWindow : Window
             HotkeyArrange = TxtHotkeyArrange.Text.Trim(),
             NumberCaptions = ChkNumberCaptions.IsChecked == true,
             AutoRevive = ChkAutoRevive.IsChecked == true,
+            MaintenanceUpdate = ChkMaintenance.IsChecked == true,
+            // 维护更新完成日期不属于界面收集项，按当前值透传，避免保存时被重置
+            MaintenanceDoneOn = _config.MaintenanceDoneOn,
             // 更新检查开关与「不再提示的版本」不属于界面收集项，按当前值透传，避免保存时被重置
             CheckUpdateOnStart = ChkAutoUpdate.IsChecked == true,
             SkipVersion = _config.SkipVersion,
@@ -515,43 +525,36 @@ public partial class MainWindow : Window
     {
         if (_busy)
         {
+            // 维护更新等待期间再点一次：不等客户端自己退出了，直接继续
+            if (_maintenanceWaiting)
+            {
+                _maintenanceSkip = true;
+                _log.Add("收到继续指令：不再等待更新客户端退出，马上开满窗口。");
+            }
             return;
         }
 
         AppConfig cfg = CollectConfig();
         _config = cfg;
 
-        if (cfg.GamePath.Length == 0 || !File.Exists(cfg.GamePath))
+        if (!ValidateGamePath(cfg))
         {
-            MessageBox.Show("请先填写正确的游戏路径（必须包含 .exe 文件名，且文件真实存在）。",
-                "路径无效", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        // 周三维护时段内（08:00 起）第一次一键启动：先只开一个客户端更新，当天完成过后不再自动触发
+        if (cfg.MaintenanceUpdate
+            && IsMaintenanceWindow(DateTime.Now)
+            && !string.Equals(cfg.MaintenanceDoneOn, DateKey(DateTime.Now), StringComparison.Ordinal))
+        {
+            await RunMaintenanceUpdateAsync(cfg, automatic: true);
             return;
         }
 
         _busy = true;
         try
         {
-            _log.AddSeparator();
-            _log.Add($"一键启动：{cfg.LastCount} 个窗口，关键词「{cfg.WinTitle}」");
-
-            // 先落盘画面比例：游戏只有在启动时才会读这个值，启动之后再改就没用了
-            ApplyRatioBeforeLaunch(cfg);
-
-            _gameWindows = await _windows.LaunchMultipleAsync(
-                cfg.GamePath, cfg.WinTitle, cfg.LastCount, cfg.WaitSec, _log.Add, CancellationToken.None);
-
-            if (_gameWindows.Count == 0)
-            {
-                _log.Add("未捕获到任何游戏窗口，请检查游戏路径与标题关键词。");
-                return;
-            }
-
-            _log.Add($"共捕获 {_gameWindows.Count} 个窗口，开始排列...");
-            ArrangeWindows(cfg, _gameWindows);
-
-            // 从这里开始进入「维持数量」状态：掉线一个就补一个（需在「多开辅助」里勾选）
-            _reviveArmed = true;
-            _reviveFailStreak = 0;
+            await LaunchFullAsync(cfg);
         }
         catch (Exception ex)
         {
@@ -559,6 +562,186 @@ public partial class MainWindow : Window
         }
         finally
         {
+            _busy = false;
+        }
+    }
+
+    /// <summary>周三维护时间窗：周三 08:00 起直到当天结束。</summary>
+    private static bool IsMaintenanceWindow(DateTime now)
+        => now.DayOfWeek == DayOfWeek.Wednesday && now.Hour >= 8;
+
+    private static string DateKey(DateTime time) => time.ToString("yyyy-MM-dd");
+
+    private bool ValidateGamePath(AppConfig cfg)
+    {
+        if (cfg.GamePath.Length == 0 || !File.Exists(cfg.GamePath))
+        {
+            MessageBox.Show("请先填写正确的游戏路径（必须包含 .exe 文件名，且文件真实存在）。",
+                "路径无效", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>按「启动数量」正常开满并排列。调用前 _busy 已置 true。</summary>
+    private async Task<bool> LaunchFullAsync(AppConfig cfg)
+    {
+        _log.AddSeparator();
+        _log.Add($"一键启动：{cfg.LastCount} 个窗口，关键词「{cfg.WinTitle}」");
+
+        // 先落盘画面比例：游戏只有在启动时才会读这个值，启动之后再改就没用了
+        ApplyRatioBeforeLaunch(cfg);
+
+        _gameWindows = await _windows.LaunchMultipleAsync(
+            cfg.GamePath, cfg.WinTitle, cfg.LastCount, cfg.WaitSec, _log.Add, CancellationToken.None);
+
+        if (_gameWindows.Count == 0)
+        {
+            _log.Add("未捕获到任何游戏窗口，请检查游戏路径与标题关键词。");
+            return false;
+        }
+
+        _log.Add($"共捕获 {_gameWindows.Count} 个窗口，开始排列...");
+        ArrangeWindows(cfg, _gameWindows);
+
+        // 从这里开始进入「维持数量」状态：掉线一个就补一个（需在「多开辅助」里勾选）
+        _reviveArmed = true;
+        _reviveFailStreak = 0;
+        return true;
+    }
+
+    private void OnMaintenanceChanged(object sender, RoutedEventArgs e)
+    {
+        AppConfig cfg = CollectConfig();
+        _config = cfg;
+        _log.Add(cfg.MaintenanceUpdate
+            ? "已开启「周三维护后先单开更新」：周三 08:00 后第一次点「一键启动」会先单开 1 个，更新完退出后再开满。"
+            : "已关闭「周三维护后先单开更新」。");
+    }
+
+    private async void OnMaintenanceClick(object sender, RoutedEventArgs e)
+    {
+        if (_busy)
+        {
+            if (_maintenanceWaiting)
+            {
+                _maintenanceSkip = true;
+                _log.Add("收到继续指令：不再等待更新客户端退出，马上开满窗口。");
+                return;
+            }
+
+            _log.Add("正在执行其它操作，请稍候再试。");
+            return;
+        }
+
+        AppConfig cfg = CollectConfig();
+        _config = cfg;
+
+        if (!ValidateGamePath(cfg))
+        {
+            return;
+        }
+
+        await RunMaintenanceUpdateAsync(cfg, automatic: false);
+    }
+
+    /// <summary>
+    /// 维护更新：先只启动 1 个客户端让它更新，等它自己退出（或手动关掉）后再开满全部窗口。
+    /// 先开的那个更新完会被关掉，不算在「启动数量」里，所以接下来仍然按设置的数量开满。
+    /// </summary>
+    private async Task RunMaintenanceUpdateAsync(AppConfig cfg, bool automatic)
+    {
+        _busy = true;
+        _maintenanceSkip = false;
+        _maintenanceWaiting = false;
+        try
+        {
+            _log.AddSeparator();
+            _log.Add((automatic ? "检测到周三维护时段：" : "维护更新：")
+                     + $"先只启动 1 个客户端更新，更新完它自动退出后再开满 {cfg.LastCount} 个。");
+
+            List<IntPtr> existing = RefreshWindows();
+            if (existing.Count > 0)
+            {
+                _log.Add($"当前已有 {existing.Count} 个游戏窗口在运行，不需要走维护更新。");
+                return;
+            }
+
+            string? gameRoot = MaintenanceService.FindGameRoot(cfg.GamePath);
+            List<string> running = MaintenanceService.RunningGameProcesses(gameRoot);
+            if (running.Count > 0)
+            {
+                _log.Add($"检测到已有游戏进程在运行（{string.Join("、", running)}），请先全部关闭后再试。");
+                return;
+            }
+
+            _reviveArmed = false;
+            ApplyRatioBeforeLaunch(cfg);
+
+            string versionBefore = MaintenanceService.ReadVersion(gameRoot);
+            ProcessHelper.StartExternal(cfg.GamePath);
+            _log.Add($"已启动 1 个客户端{(versionBefore.Length > 0 ? $"（当前版本 {versionBefore}）" : string.Empty)}，等待它完成更新并自动退出…");
+            _log.Add("若更新完它没有自己退出，手动关掉它即可继续；也可以再点一次「一键启动」立即继续。");
+
+            _maintenanceWaiting = true;
+            MaintenanceService.WaitResult result = await MaintenanceService.WaitForUpdateClientExitAsync(
+                gameRoot, versionBefore, _log.Add, () => _maintenanceSkip);
+            _maintenanceWaiting = false;
+
+            if (result == MaintenanceService.WaitResult.NoProcess)
+            {
+                _log.Add("启动后 90 秒内没有检测到游戏进程，已停止等待；请检查游戏路径后重试。");
+                return;
+            }
+
+            if (result == MaintenanceService.WaitResult.Timeout)
+            {
+                _log.Add("等待更新客户端退出超时（15 分钟），已停止等待；确认更新完成后手动点「一键启动」即可。");
+                return;
+            }
+
+            if (result == MaintenanceService.WaitResult.Exited)
+            {
+                string versionAfter = MaintenanceService.ReadVersion(gameRoot);
+                if (versionBefore.Length > 0 && versionAfter.Length > 0
+                    && !string.Equals(versionBefore, versionAfter, StringComparison.OrdinalIgnoreCase))
+                {
+                    _log.Add($"版本已更新：{versionBefore} → {versionAfter}。");
+                }
+                else if (versionAfter.Length > 0)
+                {
+                    _log.Add($"更新客户端已退出（版本仍为 {versionAfter}）。");
+                }
+                else
+                {
+                    _log.Add("更新客户端已退出，继续开满窗口…");
+                }
+
+                // 给更新器留一点收尾时间，马上重新拉起更稳
+                await Task.Delay(2000);
+            }
+            else
+            {
+                _log.Add("已跳过等待，直接开满窗口…");
+            }
+
+            bool ok = await LaunchFullAsync(cfg);
+            if (ok)
+            {
+                cfg.MaintenanceDoneOn = DateKey(DateTime.Now);
+                _config.MaintenanceDoneOn = cfg.MaintenanceDoneOn;
+                ConfigService.Save(cfg);
+                _log.Add($"已记录 {cfg.MaintenanceDoneOn} 完成维护更新，今天稍后再点「一键启动」会直接正常多开。");
+            }
+        }
+        catch (Exception ex)
+        {
+            _log.Add($"维护更新出错：{ex.Message}");
+        }
+        finally
+        {
+            _maintenanceWaiting = false;
             _busy = false;
         }
     }

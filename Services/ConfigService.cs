@@ -50,6 +50,8 @@ public static class ConfigService
         cfg.PendingUpdateFile = GetString(SettingsSection, "PendingUpdateFile", cfg.PendingUpdateFile, path);
         cfg.NumberCaptions = GetInt(SettingsSection, "NumberCaptions", cfg.NumberCaptions ? 1 : 0, path) != 0;
         cfg.AutoRevive = GetInt(SettingsSection, "AutoRevive", cfg.AutoRevive ? 1 : 0, path) != 0;
+        cfg.MaintenanceUpdate = GetInt(SettingsSection, "MaintenanceUpdate", cfg.MaintenanceUpdate ? 1 : 0, path) != 0;
+        cfg.MaintenanceDoneOn = GetString(SettingsSection, "MaintenanceDoneOn", cfg.MaintenanceDoneOn, path);
 
         cfg.HotkeyFront = GetString(HotkeysSection, "Front", cfg.HotkeyFront, path);
         cfg.HotkeyMinimize = GetString(HotkeysSection, "Minimize", cfg.HotkeyMinimize, path);
@@ -92,6 +94,8 @@ public static class ConfigService
         WriteString(SettingsSection, "PendingUpdateFile", cfg.PendingUpdateFile, path);
         WriteString(SettingsSection, "NumberCaptions", cfg.NumberCaptions ? "1" : "0", path);
         WriteString(SettingsSection, "AutoRevive", cfg.AutoRevive ? "1" : "0", path);
+        WriteString(SettingsSection, "MaintenanceUpdate", cfg.MaintenanceUpdate ? "1" : "0", path);
+        WriteString(SettingsSection, "MaintenanceDoneOn", cfg.MaintenanceDoneOn, path);
 
         WriteString(HotkeysSection, "Front", cfg.HotkeyFront, path);
         WriteString(HotkeysSection, "Minimize", cfg.HotkeyMinimize, path);
